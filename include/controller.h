@@ -4,5 +4,5 @@
 
 namespace controller {
 void begin();
-void update(const sensors::Reading& indoor, const weather::Reading& outdoor);
+void update(const sensors::Reading& indoor, const weather::Reading& outdoor, time_t nowUtc);
 }

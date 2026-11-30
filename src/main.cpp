@@ -65,7 +65,6 @@ void loop() {
             event_log::write("Sensor: valid=%d temp_c=%.2f\n", indoor.valid, indoor.indoorTempC);
             sensorWasValid = indoor.valid;
         }
-        controller::update(indoor, outdoor);
     }
     static bool weatherInitialized = false;
     static bool firstWeather = true;
@@ -73,6 +72,8 @@ void loop() {
     static uint32_t lastWeatherSuccessMs = 0;
     const uint32_t weatherInterval = outdoor.valid ? config::kWeatherIntervalMs : 60000;
     if (outdoor.valid && now - lastWeatherSuccessMs > 2 * config::kWeatherIntervalMs) outdoor.valid = false;
+    // Apply indoor control and weather expiry before a potentially slow request.
+    controller::update(indoor, outdoor, time(nullptr));
 
     if (WiFi.status() == WL_CONNECTED && time(nullptr) >= 1767225600 &&
         (firstWeather || now - lastWeatherMs >= weatherInterval)) {
@@ -84,6 +85,8 @@ void loop() {
         lastWeatherMs = now;
         weather::fetch(outdoor);
         if (outdoor.valid) lastWeatherSuccessMs = millis();
+        // A new reading or failed request takes effect immediately.
+        controller::update(indoor, outdoor, time(nullptr));
     }
 
     static uint32_t lastPublishMs = 0;

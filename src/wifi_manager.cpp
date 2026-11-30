@@ -13,7 +13,7 @@ bool wasUp = false;
 }
 
 void begin() {
-    configTime(0, 0, "pool.ntp.org", "time.google.com");
+    configTzTime(config::kTimezone, "pool.ntp.org", "time.google.com");
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(secrets::kWifiSsid, secrets::kWifiPassword);

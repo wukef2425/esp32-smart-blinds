@@ -11,7 +11,7 @@ int target = 0;
 void begin() {
     servo.setPeriodHertz(50);
     servo.attach(config::kServoSignalPin, 600, 2400);
-    setAngle(0);
+    setAngle(90);
 }
 void setAngle(int angleDeg) {
     const int relativeAngle = constrain(angleDeg, kMinRelativeAngle, kMaxRelativeAngle);
