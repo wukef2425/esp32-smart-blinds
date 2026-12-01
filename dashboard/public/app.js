@@ -10,7 +10,7 @@ function chart(key, points) {
   if (!valid.length) {
     const p = document.createElement("p");
     p.className = "empty";
-    p.textContent = "No valid measurements in this window";
+    p.textContent = "No valid data";
     host.append(p);
     return;
   }
@@ -123,10 +123,10 @@ async function load() {
     const age = Date.now() - Date.parse(p.time),
       fresh = age >= -60000 && age < 900000;
     $("connection").textContent = fresh
-      ? "Recent telemetry"
-      : "Telemetry stale";
+      ? "Recent data"
+      : "Data stale";
     $("connection").className = "badge " + (fresh ? "fresh" : "stale");
-    $("updated").textContent = "Last device upload · " + date(p.time);
+    $("updated").textContent = "Last upload · " + date(p.time);
     for (const key of ["temperature", "pressure", "rssi"])
       chart(key, data.points);
     $("error").hidden = true;
