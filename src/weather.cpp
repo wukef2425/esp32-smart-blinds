@@ -1,20 +1,18 @@
 #include "weather.h"
+
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+
 #include "config.h"
+#include "event_log.h"
 #include "network_security.h"
 #include "weather_response.h"
-#include "event_log.h"
 
 namespace weather {
 namespace {
-// Fixed location configured for this installation.
-float latitude = config::kLatitude;
-float longitude = config::kLongitude;
-
 void formatLocalTime(time_t utc, char* buffer, size_t size) {
     struct tm local;
     if (utc < config::kClockValidSince || localtime_r(&utc, &local) == nullptr ||
@@ -25,7 +23,7 @@ void formatLocalTime(time_t utc, char* buffer, size_t size) {
 }
 
 void begin() {
-    event_log::write("Weather: fixed location %.4f, %.4f\n", latitude, longitude);
+    event_log::write("Weather: fixed location %.4f, %.4f\n", config::kLatitude, config::kLongitude);
 }
 
 void fetch(Reading& reading) {
@@ -36,7 +34,7 @@ void fetch(Reading& reading) {
              "https://api.open-meteo.com/v1/forecast"
              "?latitude=%.4f&longitude=%.4f&current=temperature_2m"
              "&daily=sunrise,sunset&timezone=auto&timeformat=unixtime&forecast_days=2",
-             latitude, longitude);
+             config::kLatitude, config::kLongitude);
 
     WiFiClientSecure client;
     if (!network_security::configure(client)) {

@@ -14,8 +14,19 @@ c++ -std=c++11 -Wall -Wextra -Werror -Iinclude -I.pio/libdeps/esp32dev/ArduinoJs
 /tmp/esp32-blinds-weather-test
 ```
 
-These cover temperature hysteresis, sunrise/sunset boundaries, night priority, sensor
-faults, unsynchronized clocks, cached/expired/malformed solar data, fallback hours,
-DST transitions, response validation, and suppression of repeated servo writes.
+Run the button input scenarios without hardware:
+
+```sh
+c++ -std=c++11 -Wall -Wextra -Werror -Iinclude test/button_input_test.cpp -o /tmp/esp32-blinds-button-test
+/tmp/esp32-blinds-button-test
+```
+
+These cover debounce, short/long press separation, boot-held buttons, timer rollover,
+manual override and return to AUTO, temperature hysteresis, sunrise/sunset boundaries,
+night priority, sensor faults, unsynchronized clocks, cached/expired/malformed solar
+data, fallback hours, DST transitions, response validation, display-facing controller
+status, and suppression of repeated servo writes.
+
 The controller test substitutes servo and log outputs. Physical travel, live API/TLS
-behavior, and scheduling still require integration checks on the board.
+behavior, button wiring/queue scheduling, OLED rendering, and network timing require
+integration checks on the board.

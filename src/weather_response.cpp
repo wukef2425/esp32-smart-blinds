@@ -1,6 +1,8 @@
 #include "weather_response.h"
-#include "config.h"
+
 #include <math.h>
+
+#include "config.h"
 
 namespace weather {
 void applyResponse(JsonVariantConst doc, Reading& reading) {
@@ -31,4 +33,4 @@ void applyResponse(JsonVariantConst doc, Reading& reading) {
     schedule.valid = true;
     reading.daylight = schedule;
 }
-}
+}  // namespace weather_response

@@ -1,25 +1,20 @@
-#include "event_log.h"
 #include "telemetry.h"
+
 #include <Arduino.h>
-#include <WiFiClientSecure.h>
-#include <HTTPClient.h>
 #include <ArduinoJson.h>
-#include "secrets.h"
+#include <HTTPClient.h>
+#include <stdlib.h>
+#include <WiFiClientSecure.h>
+
 #include "config.h"
+#include "event_log.h"
 #include "network_security.h"
+#include "secrets.h"
 
 namespace telemetry {
 
-void begin() {}
-
 bool publish(const Sample& sample) {
-    static bool attempted = false;
-    static uint32_t lastAttemptFinishedMs = 0;
-    if (attempted && millis() - lastAttemptFinishedMs < 16000) {
-        event_log::write("ThingSpeak: skipped=local_rate_guard");
-        return false;
-    }
-    if (strlen(secrets::kThingSpeakWriteApiKey) == 0) {
+    if (secrets::kThingSpeakWriteApiKey[0] == '\0') {
         event_log::write("ThingSpeak: missing write API key");
         return false;
     }
@@ -67,8 +62,6 @@ bool publish(const Sample& sample) {
     }
     String resp = (code > 0) ? http.getString() : String("");
     http.end();
-    attempted = true;
-    lastAttemptFinishedMs = millis();
 
     resp.trim();
     char* end = nullptr;

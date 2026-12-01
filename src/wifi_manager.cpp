@@ -1,10 +1,12 @@
-#include "event_log.h"
 #include "wifi_manager.h"
+
 #include <Arduino.h>
 #include <WiFi.h>
-#include "config.h"
-#include "secrets.h"
 #include <time.h>
+
+#include "config.h"
+#include "event_log.h"
+#include "secrets.h"
 
 namespace wifi_manager {
 namespace {
@@ -24,7 +26,7 @@ void begin() {
 void update() {
     static bool clockLogged = false;
     const time_t utc = time(nullptr);
-    if (!clockLogged && utc >= 1767225600) {
+    if (!clockLogged && utc >= config::kClockValidSince) {
         clockLogged = true;
         event_log::write("Clock: synchronized utc=%lld uptime_ms=%lu\n", (long long)utc, millis());
     }

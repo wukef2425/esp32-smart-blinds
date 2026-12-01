@@ -1,4 +1,5 @@
 #include "event_log.h"
+
 #include <Arduino.h>
 #include <LittleFS.h>
 #include <stdarg.h>
@@ -40,7 +41,8 @@ void write(const char* format, ...) {
     snprintf(line, sizeof(line), "utc=%lld ms=%lu %s", (long long)utc, millis(), message);
     Serial.print(line);
     const size_t length = strlen(line);
-    if (length == 0 || line[length - 1] != '\n') Serial.println();
+    const bool needsNewline = line[length - 1] != '\n';  // Every line has a timestamp prefix.
+    if (needsNewline) Serial.println();
     if (!mounted) return;
     File file = LittleFS.open("/run.log", FILE_APPEND);
     if (!file) { Serial.println("Log: open failed"); return; }
@@ -55,7 +57,7 @@ void write(const char* format, ...) {
         file = LittleFS.open("/run.log", FILE_APPEND);
     }
     const size_t written = file.print(line);
-    if (length == 0 || line[length - 1] != '\n') file.println();
+    if (needsNewline) file.println();
     file.close();
     if (written != length) Serial.println("Log: write failed");
 }
@@ -77,4 +79,4 @@ void poll() {
         }
     }
 }
-}
+}  // namespace event_log
