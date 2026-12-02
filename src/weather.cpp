@@ -1,36 +1,44 @@
 #include "weather.h"
+
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
-#include <math.h>
+
 #include "config.h"
+#include "event_log.h"
 #include "network_security.h"
+#include "weather_response.h"
 
 namespace weather {
 namespace {
-// Defaults to the config location; replaced by IP geolocation in begin() if it succeeds.
-float latitude = config::kLatitude;
-float longitude = config::kLongitude;
+void formatLocalTime(time_t utc, char* buffer, size_t size) {
+    struct tm local;
+    if (utc < config::kClockValidSince || localtime_r(&utc, &local) == nullptr ||
+        strftime(buffer, size, "%Y-%m-%dT%H:%M:%S%z", &local) == 0) {
+        snprintf(buffer, size, "unavailable");
+    }
+}
 }
 
 void begin() {
-    Serial.printf("Weather: fixed location %.4f, %.4f\n", latitude, longitude);
+    event_log::write("Weather: fixed location %.4f, %.4f\n", config::kLatitude, config::kLongitude);
 }
 
 void fetch(Reading& reading) {
     reading.valid = false;
 
-    char url[160];
+    char url[256];
     snprintf(url, sizeof(url),
              "https://api.open-meteo.com/v1/forecast"
-             "?latitude=%.4f&longitude=%.4f&current=temperature_2m",
-             latitude, longitude);
+             "?latitude=%.4f&longitude=%.4f&current=temperature_2m"
+             "&daily=sunrise,sunset&timezone=auto&timeformat=unixtime&forecast_days=2",
+             config::kLatitude, config::kLongitude);
 
     WiFiClientSecure client;
     if (!network_security::configure(client)) {
-        Serial.println("Weather: waiting for clock sync");
+        event_log::write("Weather: waiting for clock sync");
         return;
     }
 
@@ -40,20 +48,23 @@ void fetch(Reading& reading) {
     http.setConnectTimeout(config::kHttpTimeoutMs);
     http.setTimeout(config::kHttpTimeoutMs);
     if (!http.begin(client, url)) {
-        Serial.println("Weather: http.begin failed");
+        event_log::write("Weather: http.begin failed");
         return;
     }
 
     const int code = http.GET();
     if (code != HTTP_CODE_OK) {
-        Serial.printf("Weather: HTTP %d\n", code);
+        event_log::write("Weather: HTTP %d\n", code);
         http.end();
         return;
     }
 
-    // Only keep current.temperature_2m to save RAM.
+    // Keep temperature and two local dates, expressed as UTC epoch seconds.
     JsonDocument filter;
     filter["current"]["temperature_2m"] = true;
+    filter["daily"]["time"] = true;
+    filter["daily"]["sunrise"] = true;
+    filter["daily"]["sunset"] = true;
 
     JsonDocument doc;
     const DeserializationError err =
@@ -61,25 +72,20 @@ void fetch(Reading& reading) {
     http.end();
 
     if (err) {
-        Serial.printf("Weather: JSON error %s\n", err.c_str());
+        event_log::write("Weather: JSON error %s\n", err.c_str());
         return;
     }
 
-    JsonVariantConst temp = doc["current"]["temperature_2m"];
-    if (!temp.is<float>()) {
-        Serial.print("Weather: missing or nonnumeric temperature_2m, parsed: ");
-        serializeJson(doc, Serial);
-        Serial.println();
-        return;
-    }
-
-    const float temperature = temp.as<float>();
-    if (!isfinite(temperature)) {
-        Serial.println("Weather: invalid temperature_2m");
-        return;
-    }
-    reading.outdoorTempC = temperature;
-    reading.valid = true;
-    Serial.printf("Weather: outdoor %.1f C\n", reading.outdoorTempC);
+    applyResponse(doc.as<JsonVariantConst>(), reading);
+    char sunrise[32];
+    char sunset[32];
+    formatLocalTime(reading.daylight.sunriseUtc, sunrise, sizeof(sunrise));
+    formatLocalTime(reading.daylight.sunsetUtc, sunset, sizeof(sunset));
+    const time_t now = time(nullptr);
+    const bool solarCurrent = reading.daylight.valid &&
+        now >= reading.daylight.dayStartUtc && now < reading.daylight.nextDayUtc;
+    event_log::write("Weather: outdoor=%.1f C valid=%d solar_cached=%d solar_current=%d sunrise_local=%s sunset_local=%s\n",
+                     reading.outdoorTempC, reading.valid, reading.daylight.valid, solarCurrent,
+                     sunrise, sunset);
 }
 }  // namespace weather

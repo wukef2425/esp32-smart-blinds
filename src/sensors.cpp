@@ -1,8 +1,10 @@
 #include "sensors.h"
+
+#include <Adafruit_BMP280.h>
 #include <Arduino.h>
 #include <Wire.h>
-#include <Adafruit_BMP280.h>
 #include <math.h>
+
 #include "config.h"
 
 namespace sensors {

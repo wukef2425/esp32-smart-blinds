@@ -1,4 +1,5 @@
 #pragma once
+
 #include <stdint.h>
 #include "sensors.h"
 #include "weather.h"
@@ -17,6 +18,5 @@ struct Sample {
     uint32_t offlineSlots = 0;
     uint32_t invalidSensorReads = 0;
 };
-void begin();
 bool publish(const Sample& sample);
 }
