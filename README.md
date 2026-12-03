@@ -3,6 +3,16 @@
 ESP32 blinds with temperature/daylight automation, physical manual control, an OLED,
 and cloud monitoring through ThingSpeak and a Cloudflare dashboard.
 
+## Demo
+
+### Hardware
+
+![Smart blinds hardware demo](docs/images/breadboard.GIF)
+
+### Cloud Dashboard
+
+![Cloud dashboard demo](docs/images/dashboard.GIF)
+
 ## Hardware and Bill of Materials
 
 | Component | Qty | Wiring / specification |
